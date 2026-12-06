@@ -50,27 +50,27 @@ jobs:
           ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && format('node-a.cache-to=type=gha,scope=cluster-{0}-amd64,mode=max,ignore-error=true,timeout=2m', strategy.job-index) || '' }}
     - name: Authentication Handshake
       working-directory: "."
-      run: 'FEATURES=${{matrix.features}} docker compose --env-file ./ractor_cluster_integration_tests/envs/auth-handshake.env up --no-build --exit-code-from node-b
+      run: 'FEATURES=${{matrix.features}} docker compose --env-file ./ractor_cluster_integration_tests/envs/auth-handshake.env up --no-build --pull never --exit-code-from node-b
 
         '
     - name: Process Groups
       working-directory: "."
-      run: 'FEATURES=${{matrix.features}} docker compose --env-file ./ractor_cluster_integration_tests/envs/pg-groups.env up --no-build --exit-code-from node-b
+      run: 'FEATURES=${{matrix.features}} docker compose --env-file ./ractor_cluster_integration_tests/envs/pg-groups.env up --no-build --pull never --exit-code-from node-b
 
         '
     - name: Encrypted communications
       working-directory: "."
-      run: 'FEATURES=${{matrix.features}} docker compose --env-file ./ractor_cluster_integration_tests/envs/encryption.env up --no-build --exit-code-from node-b
+      run: 'FEATURES=${{matrix.features}} docker compose --env-file ./ractor_cluster_integration_tests/envs/encryption.env up --no-build --pull never --exit-code-from node-b
 
         '
     - name: External transport
       working-directory: "."
-      run: 'FEATURES=${{matrix.features}} docker compose --env-file ./ractor_cluster_integration_tests/envs/external-transport.env up --no-build --exit-code-from node-b
+      run: 'FEATURES=${{matrix.features}} docker compose --env-file ./ractor_cluster_integration_tests/envs/external-transport.env up --no-build --pull never --exit-code-from node-b
 
         '
     - name: Transitive connections
       working-directory: "."
-      run: 'FEATURES=${{matrix.features}} docker compose --env-file ./ractor_cluster_integration_tests/envs/dist-connect.env up --no-build --exit-code-from node-c
+      run: 'FEATURES=${{matrix.features}} docker compose --env-file ./ractor_cluster_integration_tests/envs/dist-connect.env up --no-build --pull never --exit-code-from node-c
 
         '
     needs:

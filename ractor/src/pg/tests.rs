@@ -115,9 +115,29 @@ async fn test_which_scopes_and_groups() {
         pg::join_scoped(scope.clone(), group.clone(), vec![actor.clone().into()]);
     }
 
-    let scopes_and_groups = pg::which_scopes_and_groups();
-    // println!("Scopes and groups are: {:#?}", scopes_and_groups);
-    assert_eq!(4, scopes_and_groups.len());
+    let (unrelated_actor, unrelated_handle) = Actor::spawn(None, TestActor, ())
+        .await
+        .expect("Failed to spawn unrelated actor");
+    let unrelated = pg::ScopeGroupKey {
+        scope: concat!(function_name!(), "_unrelated").into(),
+        group: "unrelated".into(),
+    };
+    pg::join_scoped(
+        unrelated.scope.clone(),
+        unrelated.group.clone(),
+        vec![unrelated_actor.clone().into()],
+    );
+
+    let own_scope_groups = || {
+        let mut groups: Vec<_> = pg::which_scopes_and_groups()
+            .into_iter()
+            .filter(|key| key.scope == scope_a || key.scope == scope_b)
+            .map(|key| (key.scope, key.group))
+            .collect();
+        groups.sort_unstable();
+        groups
+    };
+    assert_eq!(own_scope_groups(), scope_group);
     let scopes = pg::which_scopes();
     assert_eq!(1, scopes.iter().filter(|scope| *scope == &scope_a).count());
     assert_eq!(1, scopes.iter().filter(|scope| *scope == &scope_b).count());
@@ -126,8 +146,12 @@ async fn test_which_scopes_and_groups() {
     actor.stop(None);
     handle.await.expect("Actor cleanup failed");
 
-    let scopes_and_groups = pg::which_scopes_and_groups();
-    assert!(scopes_and_groups.is_empty());
+    assert!(own_scope_groups().is_empty());
+    assert!(pg::which_scopes_and_groups().contains(&unrelated));
+    unrelated_actor.stop(None);
+    unrelated_handle
+        .await
+        .expect("Unrelated actor cleanup failed");
 }
 
 #[named]

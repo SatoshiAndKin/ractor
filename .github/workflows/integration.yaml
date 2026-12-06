@@ -19,53 +19,13 @@ jobs:
     - id: paths
       env:
         GH_TOKEN: "${{ github.token }}"
-        CI_INCLUDE_PATHS: '["ractor_cluster*/**"]'
+        CI_INCLUDE_PATHS: '["ractor_cluster*/**", ".github/workflows/integration*.yaml"]'
         CI_IGNORE_PATHS: "[]"
       run: python3 .github/scripts/ci_changes.py
   test:
-    name: Test networked cluster
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        features:
-        - blanket_serde,cluster
-        - blanket_serde,cluster,async-trait
-    steps:
-    - uses: actions/checkout@main
-    - name: Build the docker image
-      working-directory: "."
-      run: 'FEATURES=${{matrix.features}} docker compose build
-
-        '
-    - name: Authentication Handshake
-      working-directory: "."
-      run: 'FEATURES=${{matrix.features}} docker compose --env-file ./ractor_cluster_integration_tests/envs/auth-handshake.env up --exit-code-from node-b
-
-        '
-    - name: Process Groups
-      working-directory: "."
-      run: 'FEATURES=${{matrix.features}} docker compose --env-file ./ractor_cluster_integration_tests/envs/pg-groups.env up --exit-code-from node-b
-
-        '
-    - name: Encrypted communications
-      working-directory: "."
-      run: 'FEATURES=${{matrix.features}} docker compose --env-file ./ractor_cluster_integration_tests/envs/encryption.env up --exit-code-from node-b
-
-        '
-    - name: External transport
-      working-directory: "."
-      run: 'FEATURES=${{matrix.features}} docker compose --env-file ./ractor_cluster_integration_tests/envs/external-transport.env up --exit-code-from node-b
-
-        '
-    - name: Transitive connections
-      working-directory: "."
-      run: 'FEATURES=${{matrix.features}} docker compose --env-file ./ractor_cluster_integration_tests/envs/dist-connect.env up --exit-code-from node-c
-
-        '
-    needs:
-    - ci_changes
-    if: "${{ needs.ci_changes.outputs.run_validation == 'true' }}"
+    needs: ci_changes
+    if: needs.ci_changes.outputs.run_validation == 'true'
+    uses: SatoshiAndKin/ractor/.github/workflows/integration-reviewed-linux.yaml@4e98574a4751a3ceb512ddc18a54e534b9a13acf
   ci_gate:
     name: CI (integration.yaml)
     if: "${{ !cancelled() }}"
@@ -92,6 +52,7 @@ jobs:
     - main
     paths:
     - ractor_cluster*/**
+    - .github/workflows/integration*.yaml
   pull_request:
     types:
     - opened

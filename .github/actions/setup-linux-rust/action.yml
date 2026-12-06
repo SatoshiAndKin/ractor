@@ -13,6 +13,13 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Verify the event revision
+      shell: bash
+      run: |
+        revision=$(git rev-parse HEAD)
+        test "$revision" = "$GITHUB_SHA"
+        printf 'Testing revision %s\n' "$revision"
+
     - name: Install rustup and select the toolchain
       shell: bash
       env:

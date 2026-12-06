@@ -19,13 +19,13 @@ jobs:
     - id: paths
       env:
         GH_TOKEN: "${{ github.token }}"
-        CI_INCLUDE_PATHS: '["ractor_cluster*/**", ".github/workflows/integration*.yaml"]'
+        CI_INCLUDE_PATHS: '["ractor/**", "ractor_*/**", "Cargo.toml", ".dockerignore", "docker-compose.yml", ".github/workflows/integration*.yaml"]'
         CI_IGNORE_PATHS: "[]"
       run: python3 .github/scripts/ci_changes.py
   test:
     needs: ci_changes
     if: needs.ci_changes.outputs.run_validation == 'true'
-    uses: SatoshiAndKin/ractor/.github/workflows/integration-reviewed-linux.yaml@4e98574a4751a3ceb512ddc18a54e534b9a13acf
+    uses: ./.github/workflows/integration-reviewed-linux.yaml
   ci_gate:
     name: CI (integration.yaml)
     if: "${{ !cancelled() }}"
@@ -51,8 +51,12 @@ jobs:
     branches:
     - main
     paths:
-    - ractor_cluster*/**
-    - .github/workflows/integration*.yaml
+    - 'ractor/**'
+    - 'ractor_*/**'
+    - 'Cargo.toml'
+    - '.dockerignore'
+    - 'docker-compose.yml'
+    - '.github/workflows/integration*.yaml'
   pull_request:
     types:
     - opened

@@ -1,26 +1,60 @@
+---
 name: Ractor Cluster integration tests
-on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'ractor_cluster*/**'
-      - .github/workflows/integration.yaml
-      - .github/workflows/integration-reviewed-linux.yaml
-  pull_request:
-    types: [opened, reopened, synchronize]
-    paths:
-      - 'ractor_cluster*/**'
-      - .github/workflows/integration.yaml
-      - .github/workflows/integration-reviewed-linux.yaml
-
 concurrency:
   group: pr-ci-integration.yaml-${{ github.event_name }}-${{ (github.event_name == 'pull_request' || github.event_name == 'pull_request_target') && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
-
-permissions:
-  contents: read
-
 jobs:
+  ci_changes:
+    name: Select validation paths
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run_validation: "${{ steps.paths.outputs.run_validation }}"
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+    - id: paths
+      env:
+        GH_TOKEN: "${{ github.token }}"
+        CI_INCLUDE_PATHS: '["ractor_cluster*/**", ".github/workflows/integration*.yaml"]'
+        CI_IGNORE_PATHS: "[]"
+      run: python3 .github/scripts/ci_changes.py
   test:
+    needs: ci_changes
+    if: needs.ci_changes.outputs.run_validation == 'true'
     uses: SatoshiAndKin/ractor/.github/workflows/integration-reviewed-linux.yaml@4e98574a4751a3ceb512ddc18a54e534b9a13acf
+  ci_gate:
+    name: CI (integration.yaml)
+    if: "${{ !cancelled() }}"
+    needs:
+    - ci_changes
+    - test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+    - name: Verify validation contract
+      env:
+        CI_GATE_NEEDS: "${{ toJSON(needs) }}"
+        CI_EXPECTED_JOBS: '["test"]'
+      run: |-
+        python3 -m unittest discover -s .github/scripts -p test_ci_contract.py
+        python3 .github/scripts/ci_gate.py
+'on':
+  push:
+    branches:
+    - main
+    paths:
+    - ractor_cluster*/**
+    - .github/workflows/integration*.yaml
+  pull_request:
+    types:
+    - opened
+    - reopened
+    - synchronize

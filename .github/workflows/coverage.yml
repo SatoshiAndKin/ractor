@@ -39,23 +39,34 @@ jobs:
           cargo llvm-cov --workspace --no-report
           cargo llvm-cov --no-report -p ractor --features actor-macros --test actor_macros
           mkdir -p coverage
-          cargo llvm-cov report --lcov --output-path coverage/ractor.lcov
-          test -s coverage/ractor.lcov
+          cargo llvm-cov report --lcov --output-path coverage/tests.lcov
+          test -s coverage/tests.lcov
+          grep -Eq '^DA:[0-9]+,[1-9][0-9]*(,|$)' coverage/tests.lcov
 
       - name: Upload the LCOV report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: ractor-lcov
-          path: coverage/ractor.lcov
+          name: coverage-lcov
+          path: coverage/tests.lcov
           if-no-files-found: error
 
-      - name: Upload to codecov.io
-        if: env.CODECOV_TOKEN != ''
+      - name: Select optional Codecov publication
+        id: codecov
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        run: |
+          if [ -n "$CODECOV_TOKEN" ]; then
+            echo enabled=true >> "$GITHUB_OUTPUT"
+          else
+            echo enabled=false >> "$GITHUB_OUTPUT"
+            echo 'Codecov token is not configured; the verified LCOV artifact is retained.'
+          fi
+
+      - name: Upload to codecov.io
+        if: steps.codecov.outputs.enabled == 'true'
         uses: codecov/codecov-action@v7
         with:
           fail_ci_if_error: true
-          files: coverage/ractor.lcov
-          token: ${{ env.CODECOV_TOKEN }}
+          files: coverage/tests.lcov
+          token: ${{ secrets.CODECOV_TOKEN }}
           name: ractor

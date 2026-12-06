@@ -63,8 +63,6 @@ jobs:
       matrix:
         include:
           - name: Run the default tests
-            package: ractor
-            # flags:
           - name: Test ractor with async-trait
             package: ractor
             flags: -F async-trait
@@ -129,7 +127,8 @@ jobs:
         with:
           toolchain: stable
 
-      - name: ${{matrix.name}}
+      - name: Test feature configuration
+        if: matrix.package
         run: cargo test --package ${{matrix.package}} ${{matrix.flags}}
 
       - name: Verify message span propagation is disabled
@@ -144,7 +143,7 @@ jobs:
 
       - name: Test the default workspace
         if: matrix.name == 'Run the default tests'
-        run: cargo test
+        run: cargo test --workspace
 
   clippy:
     name: Clippy

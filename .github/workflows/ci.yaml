@@ -15,4 +15,4 @@ permissions:
 
 jobs:
   test:
-    uses: SatoshiAndKin/ractor/.github/workflows/ci-reviewed-linux.yaml@94969061aec45f869beb908f097c1ceab9f959ea
+    uses: SatoshiAndKin/ractor/.github/workflows/ci-reviewed-linux.yaml@2a4882466615c1e3938fa1c003b46d3c204581c2

@@ -61,7 +61,10 @@ pub async fn test(config: EncryptionConfig) -> i32 {
     let certs = load_certs(cert_path).expect("Failed to load encryption certificates");
     let key = load_key(key_path).expect("Failed to load encryption keys");
 
-    let server_config = tokio_rustls::rustls::ServerConfig::builder()
+    let provider = Arc::new(tokio_rustls::rustls::crypto::aws_lc_rs::default_provider());
+    let server_config = tokio_rustls::rustls::ServerConfig::builder_with_provider(provider.clone())
+        .with_safe_default_protocol_versions()
+        .expect("Failed to select server TLS protocol versions")
         .with_no_client_auth()
         .with_single_cert(certs, key)
         .expect("Failed to build server configuration");
@@ -90,7 +93,9 @@ pub async fn test(config: EncryptionConfig) -> i32 {
     });
     root_cert_store.extend(trust_anchors);
     // root_cert_store.add_trust_anchors(trust_anchors);
-    let client_config = tokio_rustls::rustls::ClientConfig::builder()
+    let client_config = tokio_rustls::rustls::ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .expect("Failed to select client TLS protocol versions")
         .with_root_certificates(root_cert_store)
         .with_no_client_auth();
     let connector = TlsConnector::from(Arc::new(client_config));

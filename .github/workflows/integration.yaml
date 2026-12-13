@@ -47,12 +47,6 @@ jobs:
         python3 -m unittest discover -s .github/scripts -p test_ci_contract.py
         python3 .github/scripts/ci_gate.py
 'on':
-  push:
-    branches:
-    - main
-    paths:
-    - ractor_cluster*/**
-    - .github/workflows/integration*.yaml
   pull_request:
     types:
     - opened

@@ -60,7 +60,7 @@ jobs:
       group: ski-ci-public-tests
       labels: ${{ matrix.runner || 'ski-kvm-public-tests' }}
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         include:
           - name: Run the default tests

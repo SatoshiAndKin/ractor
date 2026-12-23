@@ -16,7 +16,7 @@ jobs:
       group: ski-ci-public-linux
       labels: ski-kvm-public-pr
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         features:
           - 'blanket_serde,cluster'
